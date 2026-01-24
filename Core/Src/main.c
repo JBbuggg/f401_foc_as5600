@@ -145,7 +145,8 @@ float Vq = 0.0f;
 
 float sin_theta;
 float cos_theta;
-float zero_offset = 0.36+21.991148575;
+//float zero_offset = 0.36+21.991148575;
+float zero_offset = 4.56206417;
 float sp_input;
 
 float target_id = 0.00;
@@ -303,7 +304,7 @@ int main(void)
   HAL_I2C_Mem_Read_DMA(&hi2c1, 0x6C, 0x0C, I2C_MEMADD_SIZE_8BIT, as5600_rx_buf, 2);
   HAL_Delay(100);
 //  foc_cal_encoder_misalignment();
-//  HAL_Delay(100);
+  HAL_Delay(100);
   calibration_flag = 1;
   //start spi CAN
   can_state = CANSPI_Initialize();
@@ -1031,11 +1032,13 @@ float update_pi(PI_Controller *pi, float error) {
 }
 
 float update_pid(PID_Controller *pid, float error) {
-
+	float d_filtered = 0.0f;
+	float d_alpha_filter = 0.85f;
     float p_term = pid->Kp * error;
 
     float error_derivative = (error - pid->last_error) / pid->Ts;
-    float d_term = error_derivative * pid->Kd;
+    d_filtered = (1.0f - d_alpha_filter) * d_filtered + d_alpha_filter * error_derivative;
+    float d_term = d_filtered * pid->Kd;
     pid->last_error = error;
 
     float new_integral = pid->integral + error * pid->Ki * pid->Ts;
